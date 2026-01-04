@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>שאלון דיפרנציאציה של העצמי (DSI)</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #4a90e2;
+            --secondary: #50e3c2;
+            --bg-gradient: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            --card-bg: #ffffff;
+            --text-main: #2c3e50;
+            --text-muted: #7f8c8d;
+        }
+
+        body {
+            font-family: 'Heebo', sans-serif;
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-main);
+        }
+
+        .container {
+            width: 90%;
+            max-width: 800px;
+            background: var(--card-bg);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            padding: 40px;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        h1, h2 {
+            text-align: center;
+            color: var(--primary);
+        }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Welcome Screen */
+        #welcome-screen {
+            text-align: center;
+        }
+        
+        .btn-start {
+            background: linear-gradient(to right, var(--primary), var(--secondary));
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 20px;
+        }
+
+        .btn-start:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 15px rgba(74, 144, 226, 0.4);
+        }
+
+        /* Quiz Screen */
+        #quiz-screen {
+            display: none;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: #eee;
+            border-radius: 5px;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--primary);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .question-text {
+            font-size: 1.5rem;
+            margin-bottom: 40px;
+            text-align: center;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .option-btn {
+            background: white;
+            border: 2px solid #eee;
+            border-radius: 10px;
+            padding: 15px 5px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: bold;
+            color: var(--text-muted);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .option-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+            background: #f0f7ff;
+        }
+
+        .option-btn.selected {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .scale-labels {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: -10px;
+            margin-bottom: 30px;
+            padding: 0 10px;
+        }
+
+        /* Results Screen */
+        #results-screen {
+            display: none;
+        }
+
+        .score-card {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .final-score {
+            font-size: 3rem;
+            font-weight: bold;
+            color: var(--primary);
+        }
+
+        .chart-container {
+            position: relative;
+            height: 400px;
+            width: 100%;
+            margin: 30px 0;
+        }
+
+        .explanation {
+            font-size: 0.9rem;
+            line-height: 1.6;
+            text-align: right;
+            margin-top: 20px;
+        }
+        
+        .subscale-box {
+            border-right: 4px solid var(--primary);
+            padding-right: 15px;
+            margin-bottom: 15px;
+            background: #fff;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 600px) {
+            .options-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            .container {
+                width: 95%;
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="welcome-screen" class="fade-in">
+        <h1>שאלון דיפרנציאציה של העצמי (DSI)</h1>
+        <p style="font-size: 1.1rem; margin-bottom: 30px;">
+            שאלון זה בוחן את היכולת שלך לאזן בין תפקוד רגשי לאינטלקטואלי, ובין אינטימיות לאוטונומיה במערכות יחסים.
+            <br><br>
+            השאלון מבוסס על המחקר של Skowron & Friedlander (1998) ומכיל 43 שאלות.
+        </p>
+        <div style="background: #eef2f7; padding: 15px; border-radius: 10px; margin-bottom: 30px; font-size: 0.9rem;">
+            <strong>הוראות:</strong> עבור כל היגד, דרג/י עד כמה הוא נכון לגבייך בסולם של 1 עד 6.<br>
+            1 = כלל לא נכון לגביי | 6 = נכון לגביי מאוד.
+        </div>
+        <button class="btn-start" onclick="startQuiz()">התחל שאלון</button>
+    </div>
+
+    <div id="quiz-screen">
+        <div class="progress-bar">
+            <div class="progress-fill" id="progress"></div>
+        </div>
+        <div id="question-container" class="fade-in">
+            <div class="question-text" id="question-text">שאלה תופיע כאן</div>
+            
+            <div class="options-grid" id="options-container">
+                </div>
+            <div class="scale-labels">
+                <span>1 (כלל לא)</span>
+                <span>6 (מאוד)</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="results-screen" class="fade-in">
+        <h2>פרופיל הדיפרנציאציה שלך</h2>
+        <div class="score-card">
+            <div>ציון כללי (DSI)</div>
+            <div class="final-score" id="total-score">0.0</div>
+            <p style="font-size: 0.8rem; color: #777;">טווח: 1 (נמוך) עד 6 (גבוה)</p>
+        </div>
+
+        <div class="chart-container">
+            <canvas id="resultsChart"></canvas>
+        </div>
+
+        <div id="detailed-results">
+            </div>
+
+        <button class="btn-start" style="margin-top: 20px; font-size: 1rem;" onclick="location.reload()">התחל מחדש</button>
+        <p style="margin-top: 30px; font-size: 0.7rem; color: #999; text-align: center;">
+            *התוצאות הן למטרות לימודיות והתפתחות אישית בלבד ואינן מהוות אבחנה קלינית.
+        </p>
+    </div>
+</div>
+
+<script>
+    // DATA: The 43 Questions based on Skowron & Friedlander (1998)
+    // Subscales: ER (Emotional Reactivity), EC (Emotional Cutoff), IP (I Position), FO (Fusion with Others)
+    // Logic: 'reverse: true' means score needs to be flipped (7 - score).
+    
+    const questions = [
+        { id: 1, text: "אנשים העירו לי שאני רגשי/ת מדי.", subscale: 'ER', reverse: true },
+        { id: 2, text: "אני מתקשה להביע את רגשותיי בפני אנשים שיקרים לי.", subscale: 'EC', reverse: true },
+        { id: 3, text: "אני מרגיש/ה לעיתים קרובות עצור/ה בנוכחות משפחתי.", subscale: 'EC', reverse: true },
+        { id: 4, text: "אני נוטה להישאר רגוע/ה למדי גם במצבי לחץ.", subscale: 'IP', reverse: false },
+        { id: 5, text: "אני נוטה 'להחליק' או ליישב קונפליקטים בין שני אנשים שיקרים לי.", subscale: 'FO', reverse: true },
+        { id: 6, text: "כאשר מישהו קרוב אליי מאכזב אותי, אני מתרחק/ת ממנו לזמן מה.", subscale: 'ER', reverse: true },
+        { id: 7, text: "לא משנה מה קורה בחיי, אני יודע/ת שלעולם לא אאבד את תחושת ה'אני' שלי.", subscale: 'IP', reverse: false },
+        { id: 8, text: "אני נוטה להרחיק את עצמי כשאנשים מתקרבים אליי יותר מדי.", subscale: 'EC', reverse: true },
+        { id: 9, text: "נאמר עליי (או יכול להיאמר עליי) שאני עדיין קשור/ה מאוד להוריי.", subscale: 'FO', reverse: true },
+        { id: 10, text: "הלוואי שלא הייתי כל כך רגשי/ת.", subscale: 'ER', reverse: true },
+        { id: 11, text: "בדרך כלל איני משנה את התנהגותי רק כדי לרצות אדם אחר.", subscale: 'IP', reverse: false },
+        { id: 12, text: "בן/בת הזוג שלי לא יוכל/ה לסבול זאת אם אביע בפניו/ה את רגשותיי האמיתיים לגבי דברים מסוימים.", subscale: 'EC', reverse: true },
+        { id: 13, text: "בכל פעם שיש בעיה במערכת היחסים שלי, אני בחרדה לפתור אותה מיד.", subscale: 'FO', reverse: true },
+        { id: 14, text: "לפעמים הרגשות שלי משתלטים עליי ואני מתקשה לחשוב בבהירות.", subscale: 'ER', reverse: true },
+        { id: 15, text: "כשאני בוויכוח עם מישהו, אני יכול/ה להפריד בין מחשבותיי על הנושא לבין רגשותיי כלפי האדם.", subscale: 'IP', reverse: false },
+        { id: 16, text: "לעתים קרובות לא נוח לי כשאנשים מתקרבים אליי יותר מדי.", subscale: 'EC', reverse: true },
+        { id: 17, text: "חשוב לי לשמור על קשר עם הוריי באופן קבוע.", subscale: 'FO', reverse: true },
+        { id: 18, text: "לפעמים אני מרגיש/ה כאילו אני על רכבת הרים רגשית.", subscale: 'ER', reverse: true },
+        { id: 19, text: "אין טעם להתעצבן על דברים שאיני יכול/ה לשנות.", subscale: 'IP', reverse: false },
+        { id: 20, text: "אני חושש/ת לאבד את העצמאות שלי בתוך מערכות יחסים אינטימיות.", subscale: 'EC', reverse: true },
+        { id: 21, text: "אני רגיש/ה מדי לביקורת.", subscale: 'ER', reverse: true },
+        { id: 22, text: "כשבן/בת הזוג שלי רחוק/ה לזמן רב מדי, אני מרגיש/ה שחסר חלק ממני.", subscale: 'FO', reverse: true },
+        { id: 23, text: "אני די מקבל/ת את עצמי.", subscale: 'IP', reverse: false },
+        { id: 24, text: "לעתים קרובות אני מרגיש/ה שבן/בת הזוג שלי רוצה ממני יותר מדי.", subscale: 'EC', reverse: true },
+        { id: 25, text: "אני מנסה לעמוד בציפיות של הוריי.", subscale: 'FO', reverse: true },
+        { id: 26, text: "אם היה לי ריב עם בן/בת הזוג, אני נוטה לחשוב על כך כל היום.", subscale: 'ER', reverse: true },
+        { id: 27, text: "אני מסוגל/ת להגיד 'לא' לאחרים גם כשאני מרגיש/ה לחץ מצדם.", subscale: 'IP', reverse: false },
+        { id: 28, text: "כשאחת ממערכות היחסים שלי הופכת לאינטנסיבית מאוד, אני מרגיש/ה דחף לברוח ממנה.", subscale: 'EC', reverse: true },
+        { id: 29, text: "ויכוחים עם הוריי או אחיי עדיין יכולים לגרום לי להרגיש נורא.", subscale: 'FO', reverse: true },
+        { id: 30, text: "אם מישהו כועס עליי, אני לא מצליח/ה לשחרר מזה בקלות.", subscale: 'ER', reverse: true },
+        { id: 31, text: "פחות אכפת לי שאחרים יאשרו אותי, מאשר לעשות את מה שאני חושב/ת לנכון.", subscale: 'IP', reverse: false },
+        { id: 32, text: "לעולם לא אשקול לפנות למישהו מבני משפחתי לתמיכה רגשית.", subscale: 'EC', reverse: true },
+        { id: 33, text: "אני מוצא/ת את עצמי חושב/ת המון על מערכת היחסים עם בן/בת הזוג.", subscale: 'FO', reverse: true },
+        { id: 34, text: "אני רגיש/ה מאוד לפגיעה מאחרים.", subscale: 'ER', reverse: true },
+        { id: 35, text: "הערכה העצמית שלי תלויה מאוד במה שאחרים חושבים עליי.", subscale: 'IP', reverse: true }, // Exception in IP scale!
+        { id: 36, text: "כשאני עם בן/בת הזוג שלי, אני מרגיש/ה לעתים קרובות חנוק/ה.", subscale: 'EC', reverse: true },
+        { id: 37, text: "אני דואג/ת שאנשים הקרובים אליי יחלו, ייפגעו או יתעצבו.", subscale: 'FO', reverse: true },
+        { id: 38, text: "אני תוהה לעתים קרובות איזה רושם אני יוצר/ת.", subscale: 'ER', reverse: true },
+        { id: 39, text: "כשדברים משתבשים, לדבר עליהם בדרך כלל עושה את זה גרוע יותר.", subscale: 'EC', reverse: true },
+        { id: 40, text: "אני מרגיש/ה דברים בעוצמה רבה יותר מאחרים.", subscale: 'ER', reverse: true },
+        { id: 41, text: "אני בדרך כלל עושה מה שאני מאמין/ה שנכון, ללא קשר למה שאחרים אומרים.", subscale: 'IP', reverse: false },
+        { id: 42, text: "הקשר שלנו היה יכול להיות טוב יותר אם בן/בת הזוג היו נותנים לי את המרחב שאני צריך/ה.", subscale: 'EC', reverse: true },
+        { id: 43, text: "אני נוטה להרגיש יציב/ה למדי תחת לחץ.", subscale: 'IP', reverse: false }
+    ];
+
+    let currentQuestionIndex = 0;
+    let answers = [];
+
+    const startQuiz = () => {
+        document.getElementById('welcome-screen').style.display = 'none';
+        document.getElementById('quiz-screen').style.display = 'block';
+        renderQuestion();
+    };
+
+    const renderQuestion = () => {
+        const q = questions[currentQuestionIndex];
+        const container = document.getElementById('question-container');
+        
+        // Reset animation
+        container.classList.remove('fade-in');
+        void container.offsetWidth; // trigger reflow
+        container.classList.add('fade-in');
+
+        document.getElementById('question-text').innerText = q.text;
+        
+        // Render options 1-6
+        const optionsContainer = document.getElementById('options-container');
+        optionsContainer.innerHTML = '';
+        
+        for (let i = 1; i <= 6; i++) {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = i;
+            btn.onclick = () => handleAnswer(i);
+            optionsContainer.appendChild(btn);
+        }
+
+        // Update progress bar
+        const progressPercent = ((currentQuestionIndex) / questions.length) * 100;
+        document.getElementById('progress').style.width = `${progressPercent}%`;
+    };
+
+    const handleAnswer = (score) => {
+        answers.push({
+            id: questions[currentQuestionIndex].id,
+            rawScore: score,
+            subscale: questions[currentQuestionIndex].subscale,
+            reverse: questions[currentQuestionIndex].reverse
+        });
+
+        currentQuestionIndex++;
+
+        if (currentQuestionIndex < questions.length) {
+            renderQuestion();
+        } else {
+            calculateResults();
+        }
+    };
+
+    const calculateResults = () => {
+        // Prepare calculation buckets
+        let scores = {
+            ER: { sum: 0, count: 0 },
+            EC: { sum: 0, count: 0 },
+            IP: { sum: 0, count: 0 },
+            FO: { sum: 0, count: 0 }
+        };
+
+        let totalSum = 0;
+
+        answers.forEach(ans => {
+            // Apply reverse scoring logic: If reverse=true, score = 7 - rawScore
+            // Higher score = Higher differentiation (Better)
+            let finalScore = ans.reverse ? (7 - ans.rawScore) : ans.rawScore;
+            
+            scores[ans.subscale].sum += finalScore;
+            scores[ans.subscale].count++;
+            totalSum += finalScore;
+        });
+
+        // Calculate averages
+        const results = {
+            ER: (scores.ER.sum / scores.ER.count).toFixed(2),
+            EC: (scores.EC.sum / scores.EC.count).toFixed(2),
+            IP: (scores.IP.sum / scores.IP.count).toFixed(2),
+            FO: (scores.FO.sum / scores.FO.count).toFixed(2),
+            Total: (totalSum / answers.length).toFixed(2)
+        };
+
+        showResultsScreen(results);
+    };
+
+    const showResultsScreen = (results) => {
+        document.getElementById('quiz-screen').style.display = 'none';
+        document.getElementById('results-screen').style.display = 'block';
+        
+        document.getElementById('total-score').innerText = results.Total;
+
+        // Render Chart
+        const ctx = document.getElementById('resultsChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'radar',
+            data: {
+                labels: ['תגובתיות רגשית (ER)', 'ניתוק רגשי (EC)', 'עמדת ה"אני" (IP)', 'מיזוג עם אחרים (FO)'],
+                datasets: [{
+                    label: 'פרופיל הדיפרנציאציה שלך',
+                    data: [results.ER, results.EC, results.IP, results.FO],
+                    backgroundColor: 'rgba(74, 144, 226, 0.2)',
+                    borderColor: 'rgba(74, 144, 226, 1)',
+                    pointBackgroundColor: 'rgba(74, 144, 226, 1)',
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                scales: {
+                    r: {
+                        min: 1,
+                        max: 6,
+                        ticks: { stepSize: 1 }
+                    }
+                },
+                elements: {
+                    line: { tension: 0.3 }
+                }
+            }
+        });
+
+        // Detailed Text
+        const detailsDiv = document.getElementById('detailed-results');
+        detailsDiv.innerHTML = `
+            <div class="subscale-box">
+                <h3>תגובתיות רגשית (ER): ${results.ER}</h3>
+                <p>המידה שבה אדם מגיף לגירויים סביבתיים בהצפה רגשית או רגישות יתר. ציון גבוה מעיד על יכולת טובה יותר לווסת רגשות (פחות תגובתיות).</p>
+            </div>
+            <div class="subscale-box">
+                <h3>ניתוק רגשי (EC): ${results.EC}</h3>
+                <p>משקף פחד מאינטימיות ותחושת פגיעות בקשרים. ציון גבוה מעיד על יכולת טובה להישאר בקשר ללא צורך בהתרחקות הגנתית.</p>
+            </div>
+            <div class="subscale-box">
+                <h3>עמדת ה"אני" (IP): ${results.IP}</h3>
+                <p>תחושת עצמי מוגדרת היטב ויכולת לדבוק באמונות אישיות גם תחת לחץ. ציון גבוה מעיד על עמוד שדרה פנימי חזק.</p>
+            </div>
+            <div class="subscale-box">
+                <h3>מיזוג עם אחרים (FO): ${results.FO}</h3>
+                <p>מעורבות יתר רגשית עם אחרים וקושי בנפרדות. ציון גבוה מעיד על גבולות בריאים ופחות תלות רגשית.</p>
+            </div>
+        `;
+    };
+</script>
+
+</body>
+</html>
